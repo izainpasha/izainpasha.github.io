@@ -337,6 +337,22 @@ export const tech = [
   { name: "Git / GitHub", mark: "GH", bg: "#F05032", fg: "#FFFFFF" },
   { name: "Figma", mark: "F", bg: "#F24E1E", fg: "#FFFFFF" },
   { name: "Adobe XD", mark: "Xd", bg: "#470137", fg: "#FF61F6" },
+  { name: "Jira", mark: "J", bg: "#0052CC", fg: "#FFFFFF" },
+  { name: "ClickUp", mark: "CU", bg: "#7B68EE", fg: "#FFFFFF" },
+  { name: "Asana", mark: "A", bg: "#F06A6A", fg: "#FFFFFF" },
+  { name: "Monday", mark: "m", bg: "#FF3D57", fg: "#FFFFFF" },
+  { name: "Trello", mark: "T", bg: "#0052CC", fg: "#FFFFFF" },
+];
+
+// The stack section prints these groups as an npm ls tree (names match the tech list above).
+export const stack = [
+  { group: "languages", items: ["JavaScript", "TypeScript", "HTML5", "CSS / SCSS", "PHP"] },
+  { group: "shopify", items: ["Shopify", "Liquid", "Polaris", "Remix / React Router", "GraphQL"] },
+  { group: "frontend", items: ["React", "GSAP", "Vite"] },
+  { group: "cms", items: ["WordPress", "Elementor", "Webflow"] },
+  { group: "backend-and-data", items: ["Node.js", "Express.js", "MySQL", "PostgreSQL", "Prisma"] },
+  { group: "design-and-tools", items: ["Figma", "Adobe XD", "Git / GitHub"] },
+  { group: "delivery", items: ["Jira", "ClickUp", "Asana", "Monday", "Trello"] },
 ];
 
 export const delivery = ["Agile / Scrum", "Sprint planning", "Code review", "QA & releases", "Jira", "ClickUp", "Asana", "Monday", "Trello"];

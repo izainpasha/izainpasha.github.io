@@ -498,61 +498,132 @@ kbd { padding: 1px 5px; border: 1px solid var(--line-2); border-radius: 3px; fon
 .pipe-title::before { content: "→ "; color: var(--amber); }
 .pipe-body { font-size: 0.95rem; color: var(--muted); }
 
-/* ---------- Log: git log ---------- */
-.gitlog { position: relative; display: grid; gap: var(--space-8); padding-left: var(--space-8); }
-.gitlog::before { content: ""; position: absolute; left: 7px; top: 10px; bottom: 10px; width: 2px; background: var(--line-2); }
-.gitlog li { position: relative; max-width: 72ch; }
-.gitlog-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font: 500 0.82rem/1.5 var(--font-mono); }
-.gitlog-star {
+/* ---------- Log: a timeline that travels sideways ----------
+   Static: a vertical git log. .is-horizontal (added by Log in Sections.jsx when motion is allowed)
+   pins the section to one screen and GSAP moves the track left as you scroll. */
+.tl-track { position: relative; max-width: 1280px; margin-inline: auto; padding-inline: var(--space-4); }
+@media (min-width: 768px) { .tl-track { padding-inline: var(--space-8); } }
+.tl-line { display: none; }
+.tl-line i { display: block; height: 100%; background: var(--amber); box-shadow: var(--glow); transform: scaleX(0); transform-origin: left; }
+.tl-stops { position: relative; display: grid; gap: var(--space-8); padding-left: var(--space-8); }
+.tl-stops::before { content: ""; position: absolute; left: 7px; top: 10px; bottom: 10px; width: 2px; background: var(--line-2); }
+.tl-stop { position: relative; max-width: 72ch; }
+.tl-year { font: 700 clamp(2rem, 4.5vw, 3rem)/1 var(--font-mono); letter-spacing: -0.04em; color: #3a4a6a; transition: color 300ms, text-shadow 300ms; }
+.tl-dot {
   position: absolute;
   left: calc(-1 * var(--space-8));
-  top: -1px;
-  width: 16px;
-  text-align: center;
+  top: 12px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
   background: var(--bg);
-  color: var(--amber);
-  font: 700 1.1rem/1 var(--font-mono);
-  text-shadow: var(--glow);
+  transition: background-color 300ms, border-color 300ms, box-shadow 300ms;
 }
-.gitlog-date { color: var(--cyan); }
-.gitlog-ref { color: var(--amber); }
-.gitlog h3 { margin-top: var(--space-2); font-size: 1.4rem; }
-.gitlog-org { margin-top: 2px; font: 500 0.85rem/1.4 var(--font-mono); color: var(--muted); }
-.gitlog-body { margin-top: var(--space-2); color: var(--muted); }
-.is-head h3 { color: var(--amber); }
+.tl-card {
+  margin-top: var(--space-3);
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  transition: border-color 300ms;
+}
+.tl-date { font: 500 0.8rem/1.5 var(--font-mono); color: var(--cyan); }
+.tl-ref { color: var(--amber); }
+.tl-card h3 { margin-top: var(--space-2); font-size: 1.35rem; }
+.tl-org { margin-top: 2px; font: 500 0.85rem/1.4 var(--font-mono); color: var(--muted); }
+.tl-body { margin-top: var(--space-3); color: var(--muted); font-size: 0.98rem; }
+.is-head .tl-card h3 { color: var(--amber); }
+.is-head .tl-dot { background: var(--amber); border-color: var(--amber); box-shadow: var(--glow); }
 
-/* ---------- Stack: package.json ---------- */
-.stack-grid { display: grid; gap: var(--space-8); align-items: start; }
-@media (min-width: 1000px) { .stack-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12); } }
-.term-static { min-width: 0; }
+.log.is-horizontal { padding-block: 0; }
+.log.is-horizontal .hpin {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: calc(var(--header-h) + var(--space-6)) 0 var(--space-8);
+  overflow: hidden;
+}
+.log.is-horizontal .section-head { margin-bottom: var(--space-8); }
+/* Centre the chapter vertically without clipping it on short screens. */
+.log.is-horizontal .hpin > :first-child { margin-top: auto; }
+.log.is-horizontal .hpin > :last-child { margin-bottom: auto; }
+.is-horizontal .tl-track {
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  /* Room at the end so the last commit can reach the middle of the screen, where the line's head is. */
+  padding-inline: max(var(--space-4), calc((100vw - 1280px) / 2 + var(--space-8))) max(12vw, calc(50vw - min(380px, 78vw) + 24px));
+  will-change: transform;
+}
+.is-horizontal .tl-line { display: block; position: absolute; left: 0; right: 0; top: 95px; height: 2px; background: var(--line-2); }
+.is-horizontal .tl-stops { display: flex; gap: var(--space-12); padding-left: 0; }
+.is-horizontal .tl-stops::before { display: none; }
+.is-horizontal .tl-stop { flex: none; width: min(380px, 78vw); opacity: 0.5; transition: opacity 400ms var(--ease); }
+.is-horizontal .tl-stop.is-reached { opacity: 1; }
+.is-horizontal .tl-year { height: 72px; font-size: 4rem; line-height: 72px; }
+.is-horizontal .tl-dot { position: relative; left: auto; top: auto; display: block; margin: 16px 0 var(--space-4); }
+.is-horizontal .tl-card { margin-top: 0; }
+.is-reached .tl-year { color: var(--amber); text-shadow: var(--glow); }
+.is-reached .tl-dot { background: var(--amber); border-color: var(--amber); box-shadow: var(--glow); }
+.is-reached .tl-card { border-color: var(--line-2); }
 
-/* Logo grid beside the package.json */
-.logos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-@media (min-width: 560px) { .logos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.logo {
+/* ---------- Stack: npm ls tree ---------- */
+.npm-body { padding-block: var(--space-6) var(--space-8); }
+.npm-root { margin-top: var(--space-2); color: var(--text); }
+.npm-groups { margin-top: var(--space-3); }
+.npm-group {
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: var(--space-2);
-  min-height: 96px;
-  padding: var(--space-3) var(--space-2);
+  gap: var(--space-3);
+  padding: var(--space-4) 0 var(--space-4) var(--space-6);
+  border-left: 1px dashed var(--line-2);
+  margin-left: 6px;
+}
+.npm-group:last-child { border-left-color: transparent; }
+@media (min-width: 900px) {
+  .npm-group { grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: var(--space-6); }
+}
+.npm-branch { position: relative; display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+.npm-glyph { position: absolute; left: calc(-1 * var(--space-6) - 7px); color: var(--line-2); }
+.npm-label { color: var(--amber); font-weight: 600; text-shadow: var(--glow); }
+.npm-count { font-size: 0.72rem; color: var(--muted); }
+.npm-count::before { content: "("; }
+.npm-count::after { content: ")"; }
+.npm-pkgs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pkg {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--panel);
-  text-align: center;
-  transition: border-color 160ms, background-color 160ms;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent), var(--bg-2);
+  transition: border-color 180ms, box-shadow 180ms, transform 180ms var(--ease);
 }
-.logo-mark { width: 30px; height: 30px; fill: var(--text); opacity: 0.85; transition: fill 160ms, opacity 160ms; }
-.logo-text { display: grid; place-items: center; width: auto; min-width: 30px; font: 700 0.95rem/30px var(--font-mono); color: var(--text); }
-.logo-name { font: 500 0.7rem/1.3 var(--font-mono); color: var(--muted); }
-.logo:hover { border-color: var(--brand); background: var(--panel-2); }
-.logo:hover .logo-mark { fill: var(--brand); opacity: 1; }
-.logo:hover .logo-text { color: var(--brand); }
-.json { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.j-list { display: inline; }
-.j-item { white-space: nowrap; }
-.j-key { color: var(--cyan); }
-.j-str { color: var(--amber); }
+.pkg::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 10px; bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+  opacity: 0.8;
+}
+.pkg:hover { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand), 0 8px 24px -12px var(--brand); transform: translateY(-2px); }
+.pkg-mark { flex: none; width: 26px; height: 26px; fill: var(--brand); filter: drop-shadow(0 0 8px rgb(0 0 0 / 0.4)); }
+.pkg-text {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+  color: var(--brand);
+  font: 700 0.74rem/1 var(--font-mono);
+}
+.pkg-name { font: 500 0.85rem/1.2 var(--font-mono); color: var(--text); white-space: nowrap; }
+.practices { margin-top: var(--space-6); font: 400 0.88rem/1.6 var(--font-mono); color: var(--muted); }
+.practices .cmd-label { display: block; margin-bottom: var(--space-1); }
+@media (prefers-reduced-motion: reduce) { .pkg:hover { transform: none; } }
 
 /* ---------- Contact ---------- */
 .contact { padding-block: var(--space-24); border-top: 1px solid var(--line); background: radial-gradient(90% 120% at 0% 100%, rgb(255 181 71 / 0.08), transparent 60%); }

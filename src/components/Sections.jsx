@@ -1,6 +1,8 @@
-import { delivery, experience, process, profile, services, study, tech } from "../data.js";
+import { useRef } from "react";
+import { delivery, experience, process, profile, services, stack, study } from "../data.js";
+import { gsap, MOTION_OK, useGSAP } from "../lib/gsap.js";
 import Icon from "./Icon.jsx";
-import TechLogos from "./TechLogos.jsx";
+import StackTree from "./StackTree.jsx";
 
 const flag = (title) => "--" + title.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -47,69 +49,121 @@ export function Services() {
   );
 }
 
-// Career as a git log, newest first.
-const entries = [
-  ...experience.flatMap((job) => job.roles.map((r) => ({ ...r, company: job.company, dates: r.dates || job.dates }))),
+// Career as `git log --reverse`: degree first, the current role (HEAD) last.
+const stops = [
   study,
-];
+  ...experience.flatMap((job) => job.roles.map((r) => ({ ...r, company: job.company, dates: r.dates || job.dates }))).reverse(),
+].map((s) => ({ ...s, year: s.dates.match(/\d{4}/)?.[0] ?? "" }));
 
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+// A pinned chapter that travels sideways: scrolling down moves the timeline left, the line fills
+// to the middle of the screen, and each commit lights up as the line reaches it.
+// With reduced motion it is a plain vertical log.
 export function Log() {
+  const root = useRef(null);
+  const pin = useRef(null);
+  const track = useRef(null);
+  const fill = useRef(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        root.current.classList.add("is-horizontal");
+        const rail = track.current;
+        const items = gsap.utils.toArray(".tl-stop", rail);
+        const line = rail.querySelector(".tl-line");
+        let dots = [];
+        let lineLeft = 0;
+        let lineWidth = 1;
+        const measure = () => {
+          lineLeft = line.offsetLeft;
+          lineWidth = line.offsetWidth || 1;
+          dots = items.map((li) => li.offsetLeft + li.querySelector(".tl-dot").offsetLeft + 8);
+        };
+        // The progress head sits at the middle of the screen, in track coordinates.
+        const paint = () => {
+          const head = -gsap.getProperty(rail, "x") + innerWidth * 0.5;
+          fill.current.style.transform = `scaleX(${clamp01((head - lineLeft) / lineWidth)})`;
+          items.forEach((li, k) => li.classList.toggle("is-reached", dots[k] <= head));
+        };
+        const distance = () => Math.max(0, rail.scrollWidth - document.documentElement.clientWidth);
+
+        gsap.to(rail, {
+          x: () => -distance(),
+          ease: "none",
+          onUpdate: paint,
+          scrollTrigger: {
+            trigger: pin.current,
+            start: "top top",
+            end: () => `+=${distance() + 200}`,
+            pin: true,
+            scrub: 0.8,
+            invalidateOnRefresh: true,
+            anticipatePin: 1,
+            onRefresh: () => {
+              measure();
+              paint();
+            },
+          },
+        });
+        measure();
+        paint();
+
+        return () => {
+          items.forEach((li) => li.classList.remove("is-reached"));
+          root.current?.classList.remove("is-horizontal");
+        };
+      });
+    },
+    { scope: root }
+  );
+
   return (
-    <section className="section" id="log" aria-labelledby="log-title">
-      <div className="wrap">
-        <Head cmd="git log --career" id="log-title" title="Where I've worked" note={experience[0].summary} />
-        <ol className="gitlog">
-          {entries.map((e) => (
-            <li key={e.title} className={e.current ? "is-head" : undefined}>
-              <p className="gitlog-line">
-                <span className="gitlog-star" aria-hidden="true">*</span>
-                <span className="gitlog-date">{e.dates}</span>
-                {e.current && <span className="gitlog-ref">(HEAD -&gt; now)</span>}
-              </p>
-              <h3>{e.title}</h3>
-              <p className="gitlog-org">{e.company}</p>
-              <p className="gitlog-body">{e.body}</p>
-            </li>
-          ))}
-        </ol>
+    <section className="section log" id="log" aria-labelledby="log-title" ref={root}>
+      <div className="hpin" ref={pin}>
+        <div className="wrap">
+          <Head cmd="git log --reverse --career" id="log-title" title="Where I've worked and studied" note={experience[0].summary} />
+        </div>
+        <div className="tl-track" ref={track}>
+          <span className="tl-line" aria-hidden="true"><i ref={fill} /></span>
+          <ol className="tl-stops">
+            {stops.map((s) => (
+              <li key={s.title} className={`tl-stop${s.current ? " is-head" : ""}`}>
+                <p className="tl-year" aria-hidden="true">{s.year}</p>
+                <span className="tl-dot" aria-hidden="true" />
+                <div className="tl-card">
+                  <p className="tl-date">
+                    {s.dates}
+                    {s.current && <span className="tl-ref"> (HEAD -&gt; now)</span>}
+                  </p>
+                  <h3>{s.title}</h3>
+                  <p className="tl-org">{s.company}</p>
+                  <p className="tl-body">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );
 }
 
-// The stack, printed as a package.json.
+// Ways of working that aren't tools, printed under the npm tree.
+const practices = delivery.filter((d) => !stack.some((g) => g.items.includes(d)));
+
 export function Stack() {
-  // Arrays print inline and wrap, so the file reads like a real package.json without a mile of lines.
-  const list = (items) => (
-    <span className="j-list">
-      {items.map((t, i) => (
-        <span key={t}>
-          <span className="j-item"><span className="j-str">"{t}"</span>{i < items.length - 1 ? "," : ""}</span>
-          {i < items.length - 1 ? " " : ""}
-        </span>
-      ))}
-    </span>
-  );
   return (
     <section className="section" id="stack" aria-labelledby="stack-title">
       <div className="wrap">
-        <Head cmd="cat package.json" id="stack-title" title="The tech and tools I use" />
-        <div className="stack-grid">
-        <figure className="term term-static">
-          <figcaption className="term-bar">
-            <span className="term-dots" aria-hidden="true"><i /><i /><i /></span>
-            <span>package.json</span>
-          </figcaption>
-          <pre className="term-body json">
-            <code>
-              {"{\n  "}<span className="j-key">"name"</span>: <span className="j-str">"zain-pasha"</span>,{"\n  "}
-              <span className="j-key">"stack"</span>: [{list(tech.map((t) => t.name))}],{"\n  "}
-              <span className="j-key">"delivery"</span>: [{list(delivery)}]{"\n}"}
-            </code>
-          </pre>
-        </figure>
-        <TechLogos />
-        </div>
+        <Head cmd="npm ls --depth=1" id="stack-title" title="The tech and tools I use" />
+        <StackTree />
+        <p className="practices">
+          <span className="cmd-label" aria-hidden="true">$ cat practices.txt</span>
+          {practices.join(" · ")}
+        </p>
       </div>
     </section>
   );
