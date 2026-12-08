@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { nav, profile } from "../data.js";
-import { ScrollTrigger, useGSAP } from "../lib/gsap.js";
+import { nav } from "../data.js";
 import Icon from "./Icon.jsx";
 
 // Tracks which section is on screen so its nav link can be highlighted.
@@ -8,11 +7,7 @@ function useActiveSection(ids) {
   const [active, setActive] = useState(null);
   useEffect(() => {
     const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(e.target.id);
-        });
-      },
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
       { rootMargin: "-45% 0px -50% 0px" }
     );
     ids.forEach((id) => {
@@ -30,16 +25,6 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef(null);
   const active = useActiveSection(sectionIds);
-  const progress = useRef(null);
-
-  // A hairline under the header shows how far through the story you are.
-  useGSAP(() => {
-    ScrollTrigger.create({
-      start: 0,
-      end: "max",
-      onUpdate: (self) => (progress.current.style.transform = `scaleX(${self.progress})`),
-    });
-  });
 
   useEffect(() => {
     if (!open) return;
@@ -55,10 +40,9 @@ export default function Header() {
 
   return (
     <header className="site-header">
-      <nav className="nav container" aria-label="Primary">
+      <nav className="nav wrap" aria-label="Primary">
         <a className="brand" href="#top">
-          <span className="brand-mark" aria-hidden="true">{profile.initials}</span>
-          <span className="brand-name">{profile.shortName}</span>
+          <span className="brand-dim">~/</span>zain-pasha<span className="caret" aria-hidden="true" />
         </a>
 
         <button
@@ -77,16 +61,16 @@ export default function Header() {
           {nav.map((item) => (
             <li key={item.id}>
               <a href={`#${item.id}`} aria-current={active === item.id ? "true" : undefined}>
+                <span className="nav-dot" aria-hidden="true">./</span>
                 {item.label}
               </a>
             </li>
           ))}
           <li>
-            <a className="btn btn-small" href="#contact">Hire me</a>
+            <a className="btn btn-amber btn-small" href="#contact">hire me</a>
           </li>
         </ul>
       </nav>
-      <span className="page-progress" aria-hidden="true" ref={progress} />
     </header>
   );
 }

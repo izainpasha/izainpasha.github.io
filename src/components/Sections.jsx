@@ -1,203 +1,112 @@
-import { useState } from "react";
-import { delivery, profile, projects, tech } from "../data.js";
-import { gallery } from "../gallery.js";
+import { delivery, experience, process, profile, services, study, tech } from "../data.js";
 import Icon from "./Icon.jsx";
-import Reveal from "./Reveal.jsx";
-import WordReveal from "./WordReveal.jsx";
 
-function SectionHead({ id, title, note }) {
+const flag = (title) => "--" + title.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function Head({ cmd, id, title, note }) {
   return (
     <div className="section-head">
-      <Reveal as="h2" id={id}>{title}</Reveal>
-      {note && <Reveal as="p" className="section-note">{note}</Reveal>}
+      <p className="cmd-label" aria-hidden="true">$ {cmd}</p>
+      <h2 id={id}>{title}</h2>
+      {note && <p className="section-note">{note}</p>}
     </div>
   );
 }
 
-export function Tags({ items }) {
+// Services as a man page: each one is a flag with its description.
+export function Services() {
   return (
-    <ul className="tags">
-      {items.map((t) => <li key={t}>{t}</li>)}
-    </ul>
-  );
-}
+    <section className="section" id="services" aria-labelledby="services-title">
+      <div className="wrap">
+        <Head cmd="zain --help" id="services-title" title="What I build" />
+        <dl className="man">
+          {services.map((s) => (
+            <div key={s.title} className="man-row">
+              <dt>
+                <span className="man-flag">{flag(s.title)}</span>
+                <span className="man-title">{s.title}</span>
+              </dt>
+              <dd>{s.body}</dd>
+            </div>
+          ))}
+        </dl>
 
-// "Rooflights & Skylights UK" → "RS"; the card heading already shows the full name.
-const monogram = (name) =>
-  name
-    .split(/\s+/)
-    .filter((w) => /^[A-Za-z]/.test(w))
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-
-// Screenshot when we have one; otherwise a branded tile with the project's name.
-export function Thumb({ name, image, small = false }) {
-  if (image) {
-    return (
-      <div className={`case-thumb${small ? " is-small" : ""}`}>
-        <img
-          src={image}
-          srcSet={`${image.replace(".webp", "-640.webp")} 640w, ${image} 1200w`}
-          sizes={small ? "(min-width: 1000px) 380px, (min-width: 640px) 50vw, 100vw" : "(min-width: 900px) 560px, 100vw"}
-          alt={`${name} screenshot`}
-          width="1200"
-          height="750"
-          loading="lazy"
-          decoding="async"
-        />
+        <h3 className="sub-head"><span className="cmd-label" aria-hidden="true">$ zain --workflow</span>How a project runs</h3>
+        <ol className="pipeline">
+          {process.map((p, i) => (
+            <li key={p.title}>
+              <span className="pipe-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <span className="pipe-title">{p.title.toLowerCase()}</span>
+              <span className="pipe-body">{p.body}</span>
+            </li>
+          ))}
+        </ol>
       </div>
-    );
-  }
-  return (
-    <div className={`case-thumb is-tile${small ? " is-small" : ""}`} aria-hidden="true">
-      <span>{small ? monogram(name) : name}</span>
-    </div>
-  );
-}
-
-const filters = ["All", "Shopify", "Apps", "Web"];
-const industriesOf = (items) => [...new Set(items.map((p) => p.industry).filter(Boolean))].sort();
-
-function IndustrySelect({ id, value, onChange, items }) {
-  return (
-    <label className="industry-select" htmlFor={id}>
-      <span>Industry</span>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="All">All industries</option>
-        {industriesOf(items).map((i) => (
-          <option key={i} value={i}>{i} ({items.filter((p) => p.industry === i).length})</option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function SiteLink({ url }) {
-  if (!url) return null;
-  return (
-    <a className="link" href={url} target="_blank" rel="noreferrer">
-      {new URL(url).hostname.replace(/^www\./, "")} <span aria-hidden="true">↗</span>
-      <span className="visually-hidden">(opens in a new tab)</span>
-    </a>
-  );
-}
-
-export function ProjectIndex() {
-  const [filter, setFilter] = useState("All");
-  const [industry, setIndustry] = useState("All");
-  const byType = filter === "All" ? projects : projects.filter((p) => p.type === filter);
-  const shown = industry === "All" ? byType : byType.filter((p) => p.industry === industry);
-
-  return (
-    <section className="section container" id="projects" aria-labelledby="projects-title">
-      <SectionHead
-        id="projects-title"
-        title={`${projects.length} projects, from theme fixes to public apps`}
-      />
-      <Reveal className="filter-bar">
-        <div className="filters" role="group" aria-label="Filter projects by type">
-          {filters.map((f) => {
-            const count = f === "All" ? projects.length : projects.filter((p) => p.type === f).length;
-            return (
-              <button key={f} type="button" className="filter" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {f === "Apps" ? "Shopify apps" : f === "Web" ? "WordPress, Webflow & web" : f} <span className="filter-count">{count}</span>
-              </button>
-            );
-          })}
-        </div>
-        <IndustrySelect id="project-industry" value={industry} onChange={setIndustry} items={projects} />
-      </Reveal>
-      <p className="visually-hidden" aria-live="polite">{shown.length} projects shown</p>
-      {shown.length === 0 && <p className="empty-note">No projects match these filters.</p>}
-      <ul className="project-grid">
-        {shown.map((p) => (
-          <li key={`${filter}-${industry}-${p.name}`} className="project">
-            <Thumb name={p.name} image={p.image} small />
-            <div className="project-body">
-              {p.industry && <p className="project-industry">{p.industry}</p>}
-              <h3>{p.name}</h3>
-              <p>{p.what}</p>
-              <p className="project-stack">{p.stack}</p>
-              <SiteLink url={p.url} />
-            </div>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
 
-const PAGE = 12;
+// Career as a git log, newest first.
+const entries = [
+  ...experience.flatMap((job) => job.roles.map((r) => ({ ...r, company: job.company, dates: r.dates || job.dates }))),
+  study,
+];
 
-export function Gallery() {
-  const [industry, setIndustry] = useState("All");
-  const [limit, setLimit] = useState(PAGE);
-  if (!gallery.length) return null;
-  const counts = industriesOf(gallery).map((i) => [i, gallery.filter((g) => g.industry === i).length]).sort((a, b) => b[1] - a[1]);
-  const all = industry === "All" ? gallery : gallery.filter((g) => g.industry === industry);
-  const shown = all.slice(0, limit);
-  const pick = (i) => { setIndustry(i); setLimit(PAGE); };
-
+export function Log() {
   return (
-    <section className="section container" id="stores" aria-labelledby="stores-title">
-      <SectionHead
-        id="stores-title"
-        title={`${gallery.length} more live client stores I've worked on`}
-        note="Theme builds, customisations, fixes and launches for clients since 2021, filterable by industry."
-      />
-      <Reveal className="filters chips" role="group" aria-label="Filter stores by industry">
-        <button type="button" className="filter" aria-pressed={industry === "All"} onClick={() => pick("All")}>
-          All <span className="filter-count">{gallery.length}</span>
-        </button>
-        {counts.map(([i, n]) => (
-          <button key={i} type="button" className="filter" aria-pressed={industry === i} onClick={() => pick(i)}>
-            {i} <span className="filter-count">{n}</span>
-          </button>
-        ))}
-      </Reveal>
-      <p className="visually-hidden" aria-live="polite">{all.length} stores shown</p>
-      <ul className="store-grid">
-        {shown.map((g) => (
-          <li key={`${industry}-${g.url}`} className="store">
-            <Thumb name={g.name} image={g.image} small />
-            <div className="store-body">
-              <h3>{g.name}</h3>
-              <p className="project-stack">{g.industry} · {g.platform}</p>
-              <SiteLink url={g.url} />
-            </div>
-          </li>
-        ))}
-      </ul>
-      {limit < all.length && (
-        <div className="more-row">
-          <button type="button" className="btn btn-ghost" onClick={() => setLimit((l) => l + PAGE * 2)}>
-            Show more stores <span className="filter-count">{all.length - limit} left</span>
-          </button>
-        </div>
-      )}
+    <section className="section" id="log" aria-labelledby="log-title">
+      <div className="wrap">
+        <Head cmd="git log --career" id="log-title" title="Where I've worked" note={experience[0].summary} />
+        <ol className="gitlog">
+          {entries.map((e) => (
+            <li key={e.title} className={e.current ? "is-head" : undefined}>
+              <p className="gitlog-line">
+                <span className="gitlog-star" aria-hidden="true">*</span>
+                <span className="gitlog-date">{e.dates}</span>
+                {e.current && <span className="gitlog-ref">(HEAD -&gt; now)</span>}
+              </p>
+              <h3>{e.title}</h3>
+              <p className="gitlog-org">{e.company}</p>
+              <p className="gitlog-body">{e.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
 
-export function Skills() {
+// The stack, printed as a package.json.
+export function Stack() {
+  // Arrays print inline and wrap, so the file reads like a real package.json without a mile of lines.
+  const list = (items) => (
+    <span className="j-list">
+      {items.map((t, i) => (
+        <span key={t}>
+          <span className="j-item"><span className="j-str">"{t}"</span>{i < items.length - 1 ? "," : ""}</span>
+          {i < items.length - 1 ? " " : ""}
+        </span>
+      ))}
+    </span>
+  );
   return (
-    <section className="section container" id="skills" aria-labelledby="skills-title">
-      <SectionHead id="skills-title" title="The tech and tools I use" />
-      <ul className="tech-grid">
-        {tech.map((t, i) => (
-          <Reveal as="li" key={t.name} className="tech" delay={(i % 6) * 0.04}>
-            <span className="tech-tile" style={{ "--tile-bg": t.bg, "--tile-fg": t.fg }} aria-hidden="true">
-              {t.mark}
-            </span>
-            <span className="tech-name">{t.name}</span>
-          </Reveal>
-        ))}
-      </ul>
-      <Reveal className="delivery">
-        <h3>How I run delivery</h3>
-        <Tags items={delivery} />
-      </Reveal>
+    <section className="section" id="stack" aria-labelledby="stack-title">
+      <div className="wrap">
+        <Head cmd="cat package.json" id="stack-title" title="The tech and tools I use" />
+        <figure className="term term-static">
+          <figcaption className="term-bar">
+            <span className="term-dots" aria-hidden="true"><i /><i /><i /></span>
+            <span>package.json</span>
+          </figcaption>
+          <pre className="term-body json">
+            <code>
+              {"{\n  "}<span className="j-key">"name"</span>: <span className="j-str">"zain-pasha"</span>,{"\n  "}
+              <span className="j-key">"stack"</span>: [{list(tech.map((t) => t.name))}],{"\n  "}
+              <span className="j-key">"delivery"</span>: [{list(delivery)}]{"\n}"}
+            </code>
+          </pre>
+        </figure>
+      </div>
     </section>
   );
 }
@@ -205,23 +114,22 @@ export function Skills() {
 export function Contact() {
   return (
     <section className="contact" id="contact" aria-labelledby="contact-title">
-      <div className="container contact-inner">
-        <WordReveal as="h2" id="contact-title" text="Have a store or site to build or fix?" start="top 85%" end="top 35%" />
-        <Reveal as="p" className="lede">
-          Send me the brief, the designs or just the URL. I'll reply with next steps and a rough timeline.
-        </Reveal>
-        <Reveal className="hero-actions">
-          <a className="btn btn-invert" href={`mailto:${profile.email}`}>{profile.email}</a>
-          <a className="btn btn-ghost-invert" href={profile.cv} download>Download CV</a>
-        </Reveal>
-        <Reveal as="ul" className="socials">
+      <div className="wrap">
+        <p className="cmd-label" aria-hidden="true">$ mail {profile.email}</p>
+        <h2 id="contact-title">Have a store or site to build or fix?</h2>
+        <p className="lede">Send me the brief, the designs or just the URL. I'll reply with next steps and a rough timeline.</p>
+        <div className="hero-actions">
+          <a className="btn btn-amber" href={`mailto:${profile.email}`}>{profile.email}</a>
+          <a className="btn" href={profile.cv} download>download cv</a>
+        </div>
+        <ul className="socials">
           {profile.linkedin && (
             <li><a href={profile.linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn (opens in a new tab)"><Icon name="linkedin" /></a></li>
           )}
           {profile.github && (
             <li><a href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub (opens in a new tab)"><Icon name="github" /></a></li>
           )}
-        </Reveal>
+        </ul>
       </div>
     </section>
   );
@@ -230,9 +138,9 @@ export function Contact() {
 export function Footer() {
   return (
     <footer className="site-footer">
-      <div className="container footer-inner">
-        <p>© {new Date().getFullYear()} {profile.name}</p>
-        <p>Built with React, Vite, GSAP &amp; Three.js.</p>
+      <div className="wrap footer-inner">
+        <p>[process exited with code 0] · © {new Date().getFullYear()} {profile.name}</p>
+        <p>React · Vite · GSAP</p>
       </div>
     </footer>
   );

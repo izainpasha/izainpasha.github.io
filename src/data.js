@@ -12,12 +12,10 @@ export const profile = {
 };
 
 export const nav = [
-  { id: "services", label: "Services" },
-  { id: "work", label: "Work" },
-  { id: "projects", label: "Projects" },
-  { id: "stores", label: "Stores" },
-  { id: "experience", label: "Experience" },
-  { id: "skills", label: "Stack" },
+  { id: "work", label: "work" },
+  { id: "services", label: "services" },
+  { id: "log", label: "log" },
+  { id: "stack", label: "stack" },
 ];
 
 export const proof = [
@@ -28,7 +26,7 @@ export const proof = [
   { value: 25, suffix: "%", label: "Of clients come back" },
 ];
 
-// Read word by word as it scrolls past (Manifesto.jsx).
+// Printed by the hero terminal as the answer to `cat about.txt`.
 export const manifesto =
   "I started in 2021 as a junior developer fixing Liquid templates. Today I take projects from the first brief to launch, and I write the hard parts myself: a cart that sells subscriptions, an app-proxy bridge for first-order gifts, a gang-sheet editor that prints at 300 DPI.";
 
