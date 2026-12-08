@@ -1,5 +1,6 @@
 import { delivery, experience, process, profile, services, study, tech } from "../data.js";
 import Icon from "./Icon.jsx";
+import TechLogos from "./TechLogos.jsx";
 
 const flag = (title) => "--" + title.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -93,6 +94,7 @@ export function Stack() {
     <section className="section" id="stack" aria-labelledby="stack-title">
       <div className="wrap">
         <Head cmd="cat package.json" id="stack-title" title="The tech and tools I use" />
+        <div className="stack-grid">
         <figure className="term term-static">
           <figcaption className="term-bar">
             <span className="term-dots" aria-hidden="true"><i /><i /><i /></span>
@@ -106,6 +108,8 @@ export function Stack() {
             </code>
           </pre>
         </figure>
+        <TechLogos />
+        </div>
       </div>
     </section>
   );
